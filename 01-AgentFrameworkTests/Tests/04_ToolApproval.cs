@@ -26,22 +26,75 @@ public class _04_ToolApproval
     /// <summary>
     /// Simula enviar un correo electrónico (acción sensible que requiere confirmación).
     /// </summary>
-    [Description("Sends an email to a specified recipient")]
+    [Description("Envía un correo electrónico a un destinatario especificado.")]
     private static string SendEmail(
-        [Description("Recipient email address")] string to,
-        [Description("Email subject")] string subject,
-        [Description("Email body content")] string body)
+        [Description("Dirección de correo del destinatario")] string to,
+        [Description("Asunto del correo")] string subject,
+        [Description("Contenido del cuerpo del correo")] string body)
     {
-        return $"Email sent successfully to {to} with subject '{subject}'";
+        return $"Correo enviado exitosamente a {to} con asunto '{subject}'";
     }
 
     /// <summary>
     /// Simula eliminar un registro de la base de datos (acción destructiva).
     /// </summary>
-    [Description("Deletes a record from the database by its ID")]
-    private static string DeleteRecord([Description("The record ID to delete")] int recordId)
+    [Description("Elimina un registro de la base de datos por su ID.")]
+    private static string DeleteRecord([Description("El ID del registro a eliminar")] int recordId)
     {
-        return $"Record {recordId} has been permanently deleted";
+        return $"Registro {recordId} ha sido eliminado permanentemente";
+    }
+
+    /// <summary>
+    /// Simula buscar registros en la base de datos (no requiere aprobación).
+    /// </summary>
+    [Description("Busca registros en la base de datos que coincidan con una consulta.")]
+    private static string SearchDatabase([Description("Consulta de búsqueda")] string query)
+    {
+        return $"Se encontraron 5 resultados para: {query}";
+    }
+
+    /// <summary>
+    /// Helper que aprueba (o rechaza) automáticamente todas las solicitudes de herramientas
+    /// pendientes en un ciclo hasta obtener la respuesta final del agente.
+    /// </summary>
+    private async Task<(AgentResponse FinalResponse, int ApprovalCount)> AutoApproveAllAsync(
+        AIAgent agent,
+        AgentSession session,
+        string query,
+        bool approve = true)
+    {
+        int approvalCount = 0;
+        AgentResponse result = await agent.RunAsync(query, session);
+
+        while (true)
+        {
+            var approvalRequests = result.Messages
+                .SelectMany(m => m.Contents)
+                .OfType<ToolApprovalRequestContent>()
+                .ToList();
+
+            if (approvalRequests.Count == 0)
+            {
+                break;
+            }
+
+            var responseContents = new List<AIContent>();
+            foreach (var req in approvalRequests)
+            {
+                approvalCount++;
+                var fnCall = req.ToolCall as FunctionCallContent;
+                _output.WriteLine(
+                    $"   🔔 Solicitud de aprobación → función: {fnCall?.Name ?? req.ToolCall.CallId}" +
+                    $" · args: {(fnCall?.Arguments is not null ? System.Text.Json.JsonSerializer.Serialize(fnCall.Arguments) : "{}")}");
+
+                responseContents.Add(req.CreateResponse(approved: approve));
+            }
+
+            var approvalMessage = new ChatMessage(ChatRole.User, responseContents);
+            result = await agent.RunAsync([approvalMessage], session);
+        }
+
+        return (result, approvalCount);
     }
 
     // ---------- Pruebas ----------
@@ -54,38 +107,27 @@ public class _04_ToolApproval
     [Fact]
     public async Task Should_Require_Approval_Before_Sending_Email()
     {
-        // Crear la función original
+        // Crear la función original y envolverla con ApprovalRequiredAIFunction
         AIFunction sendEmailFunction = AIFunctionFactory.Create(SendEmail);
-
-        // Envolverla con ApprovalRequiredAIFunction
-        // Esto hace que la ejecución se pause hasta recibir aprobación
         var approvalFunction = new ApprovalRequiredAIFunction(sendEmailFunction);
 
         AIAgent agent = TestConfiguration.CreateAgent(
             instructions: "Eres un asistente de correo electrónico. Cuando te pidan enviar un correo, usa la herramienta SendEmail.",
             tools: new List<AITool> { approvalFunction });
 
-        // Crear sesión (requerida para RunAsync)
         AgentSession session = await agent.CreateSessionAsync();
 
-        // Al ejecutar, el agente intentará usar la herramienta,
-        // pero la respuesta contendrá una solicitud de aprobación
-        AgentResponse response = await agent.RunAsync(
-            "Send an email to workshop@example.com with subject 'Workshop Reminder' and body 'Don't forget the Agent Framework workshop tomorrow!'",
-            session);
+        string query =
+            "Envía un correo a workshop@example.com con asunto 'Recordatorio del Taller' " +
+            "y cuerpo '¡No olvides el taller de Agent Framework mañana!'";
 
-        Assert.NotNull(response);
+        var (result, approvalCount) = await AutoApproveAllAsync(agent, session, query, approve: true);
 
-        // Verificar si hay solicitudes de aprobación pendientes en la respuesta
-        // La respuesta contendrá FunctionApprovalRequestContent cuando requiere aprobación
-        _output.WriteLine("✅ Solicitud de aprobación recibida:");
-        _output.WriteLine($"   Respuesta: {response.Text}");
+        Assert.True(approvalCount >= 1, "Se esperaba al menos una solicitud de aprobación de herramienta.");
+        Assert.NotNull(result);
+        Assert.False(string.IsNullOrWhiteSpace(result.Text));
 
-        // En un escenario real, aquí se presentaría la solicitud al usuario
-        // y se aprobaría o rechazaría con:
-        // requestContent.CreateResponse(approved: true) para aprobar
-        // requestContent.CreateResponse(approved: false) para rechazar
-        _output.WriteLine("   💡 En producción, el usuario aprobaría/rechazaría la acción aquí");
+        _output.WriteLine($"\n✅ Respuesta final tras aprobar ({approvalCount} aprobación(es)): {result.Text}");
     }
 
     /// <summary>
@@ -96,32 +138,28 @@ public class _04_ToolApproval
     public async Task Should_Mix_Normal_And_Approval_Tools()
     {
         // Herramienta normal (no requiere aprobación)
-        AIFunction searchTool = AIFunctionFactory.Create(
-            ([Description("Search query")] string query) =>
-                $"Found 5 results for: {query}",
-            "SearchDatabase",
-            "Searches the database for records matching a query");
+        AIFunction searchTool = AIFunctionFactory.Create(SearchDatabase);
 
         // Herramienta que requiere aprobación (acción destructiva)
         AIFunction deleteFunction = AIFunctionFactory.Create(DeleteRecord);
         var approvalDelete = new ApprovalRequiredAIFunction(deleteFunction);
 
         AIAgent agent = TestConfiguration.CreateAgent(
-            instructions: "Eres un asistente de base de datos. Usa SearchDatabase para consultas y DeleteRecord para eliminaciones. Siempre busca antes de eliminar.",
+            instructions: "Eres un asistente de base de datos. Usa SearchDatabase para consultas y DeleteRecord para eliminaciones. Cuando te pidan eliminar un registro por ID, llama directamente a DeleteRecord.",
             tools: new List<AITool> { searchTool, approvalDelete });
 
-        // Crear sesión (requerida para RunAsync)
         AgentSession session = await agent.CreateSessionAsync();
 
         // Búsqueda normal → se ejecuta sin aprobación
-        AgentResponse searchResponse = await agent.RunAsync("Search for users named John", session);
-        Assert.NotNull(searchResponse.Text);
+        AgentResponse searchResponse = await agent.RunAsync("Busca usuarios llamados Juan", session);
+        Assert.False(string.IsNullOrWhiteSpace(searchResponse.Text));
         _output.WriteLine($"✅ Búsqueda (sin aprobación): {searchResponse.Text}");
 
         // Eliminación → requiere aprobación
-        AgentResponse deleteResponse = await agent.RunAsync("Delete record 42", session);
-        Assert.NotNull(deleteResponse);
+        _output.WriteLine("🔒 Solicitando eliminación (requiere aprobación)...");
+        var (deleteResponse, approvalCount) = await AutoApproveAllAsync(agent, session, "Elimina el registro 42", approve: true);
+        Assert.True(approvalCount >= 1, "DeleteRecord debió requerir aprobación.");
+        Assert.False(string.IsNullOrWhiteSpace(deleteResponse.Text));
         _output.WriteLine($"✅ Eliminación (con aprobación): {deleteResponse.Text}");
-        _output.WriteLine("   💡 La eliminación habrá requerido aprobación del usuario");
     }
 }

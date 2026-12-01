@@ -33,7 +33,7 @@ public class _01_RunningAgents
         AgentSession session = await agent.CreateSessionAsync();
 
         // RunAsync espera a que se complete toda la respuesta
-        AgentResponse response = await agent.RunAsync("What is the capital of France?", session);
+        AgentResponse response = await agent.RunAsync("¿Cuál es la capital de Francia?", session);
 
         Assert.NotNull(response);
         Assert.NotNull(response.Text);
@@ -57,19 +57,32 @@ public class _01_RunningAgents
 
         // RunStreamingAsync devuelve los tokens a medida que se generan
         var fullResponse = new System.Text.StringBuilder();
+        var reasoningSummary = new System.Text.StringBuilder();
 
-        await foreach (AgentResponseUpdate update in agent.RunStreamingAsync("Explain photosynthesis.", session))
+        await foreach (AgentResponseUpdate update in agent.RunStreamingAsync("Explica la fotosíntesis.", session))
         {
-            // Cada 'update' contiene un fragmento incremental de la respuesta
-            if (update.Text is not null)
+            foreach (var content in update.Contents)
             {
-                fullResponse.AppendLine(update.Text);
+                if (content is TextReasoningContent reasoning && !string.IsNullOrEmpty(reasoning.Text))
+                {
+                    reasoningSummary.Append(reasoning.Text);
+                }
+            }
+
+            // Cada 'update' contiene un fragmento incremental de la respuesta
+            if (!string.IsNullOrEmpty(update.Text))
+            {
+                fullResponse.Append(update.Text);
             }
         }
 
         var responseText = fullResponse.ToString();
         Assert.NotEmpty(responseText);
 
+        if (reasoningSummary.Length > 0)
+        {
+            _output.WriteLine($"🧠 Razonamiento del modelo: {reasoningSummary}");
+        }
         _output.WriteLine("✅ Respuesta en streaming (RunStreamingAsync):");
         _output.WriteLine($"   {responseText}");
     }
@@ -94,7 +107,7 @@ public class _01_RunningAgents
             MaxOutputTokens = 100
         });
 
-        AgentResponse response = await agent.RunAsync("Write a haiku about programming.", session, runOptions);
+        AgentResponse response = await agent.RunAsync("Escribe un haiku sobre la programación.", session, runOptions);
 
         Assert.NotNull(response);
         Assert.NotNull(response.Text);

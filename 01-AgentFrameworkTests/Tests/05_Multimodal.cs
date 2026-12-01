@@ -38,7 +38,7 @@ public class _05_Multimodal
         var imageUrl = new Uri("https://gelsoftcom.azurewebsites.net/images/Soldados001.png");
 
         var message = new ChatMessage(ChatRole.User, [
-            new TextContent("Describe this image in one sentence:"),
+            new TextContent("Describe esta imagen en una oración:"),
             new UriContent(imageUrl, "image/png")
         ]);
 
@@ -49,6 +49,39 @@ public class _05_Multimodal
         Assert.NotNull(response.Text);
 
         _output.WriteLine("✅ Análisis de imagen por URL:");
+        _output.WriteLine($"   {response.Text}");
+    }
+
+    /// <summary>
+    /// Envía una imagen codificada en base64 inline junto con texto.
+    /// Usa DataContent para enviar bytes de imagen directamente sin necesidad de URL pública.
+    /// </summary>
+    [Fact]
+    public async Task Should_Process_Text_And_Image_Together()
+    {
+        // Pixel amarillo 1x1 en PNG (solo para demo, en producción sería tu archivo real)
+        const string tinyPngB64 =
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlE" +
+            "QVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
+
+        byte[] imageBytes = Convert.FromBase64String(tinyPngB64);
+
+        AIAgent agent = TestConfiguration.CreateAgent(
+            instructions: "Describe lo que ves en una oración corta. Responde en español.");
+
+        AgentSession session = await agent.CreateSessionAsync();
+
+        var message = new ChatMessage(ChatRole.User, [
+            new TextContent("¿Qué hay en esta imagen?"),
+            new DataContent(imageBytes, "image/png")
+        ]);
+
+        AgentResponse response = await agent.RunAsync(new[] { message }, session);
+
+        Assert.NotNull(response);
+        Assert.False(string.IsNullOrWhiteSpace(response.Text));
+
+        _output.WriteLine("✅ Análisis de imagen inline (base64):");
         _output.WriteLine($"   {response.Text}");
     }
 }

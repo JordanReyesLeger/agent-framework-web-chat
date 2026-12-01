@@ -103,6 +103,7 @@ public class _03_FunctionTools
             ["Madrid"] = "Soleado, 28°C",
             ["London"] = "Nublado, 15°C",
             ["Tokyo"] = "Lluvioso, 22°C",
+            ["Tokio"] = "Lluvioso, 22°C",
             ["New York"] = "Parcialmente nublado, 20°C"
         };
 
@@ -257,10 +258,10 @@ public class _03_FunctionTools
         Assert.NotNull(listResponse.Text);
         _output.WriteLine($"✅ Listar luces: {listResponse.Text}");
 
-        // 2. Encender una luz apagada — el agente debería usar ToggleLight
-        AgentResponse toggleResponse = await agent.RunAsync("Enciende la luz de la cocina", session);
+        // 2. Encender todas las luces — el agente debería usar ToggleLight para las apagadas
+        AgentResponse toggleResponse = await agent.RunAsync("Enciende todas las luces", session);
         Assert.NotNull(toggleResponse.Text);
-        _output.WriteLine($"✅ Encender luz: {toggleResponse.Text}");
+        _output.WriteLine($"✅ Encender luces: {toggleResponse.Text}");
 
         // 3. Verificar el estado actualizado — el agente debería usar ListLights nuevamente
         AgentResponse statusResponse = await agent.RunAsync("Muéstrame el estado actual de todas las luces", session);

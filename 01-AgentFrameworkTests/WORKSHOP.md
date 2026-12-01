@@ -1,19 +1,24 @@
-# 🧪 Workshop: Microsoft Agent Framework — Pruebas Unitarias
+# 🧪 Workshop: Microsoft Agent Framework — Pruebas Unitarias (C#)
 
-> Proyecto de demostración con pruebas unitarias xUnit que cubren las funcionalidades principales del **Microsoft Agent Framework** (`Microsoft.Agents.AI.OpenAI` y `Microsoft.Agents.AI.Workflows`).
+> Proyecto de demostración con pruebas unitarias xUnit que cubren las funcionalidades principales del **Microsoft Agent Framework** (`Microsoft.Agents.AI`, `Microsoft.Agents.AI.OpenAI`, `Microsoft.Agents.AI.Workflows` y `Microsoft.Agents.AI.Foundry`), alineado 1 a 1 con los **19 módulos (00→18)** del [workshop en Python](../01-AgentFrameworkTests-Python/).
 
 ## 📋 Requisitos previos
 
 - **.NET 9.0 SDK**
-- **Azure OpenAI** con un deployment de GPT-4o (o compatible)
-- Configurar `appsettings.json` con los datos de conexión:
+- **Microsoft Foundry / Azure OpenAI** con un deployment con razonamiento (ej. `gpt-5.4`)
+- Autenticación con `az login` (`DefaultAzureCredential`) o API Key opcional
+- Configurar `appsettings.json` / `appsettings.Development.json`:
 
 ```json
 {
   "AzureOpenAI": {
-    "Endpoint": "https://tu-recurso.openai.azure.com/",
-    "ApiKey": "tu-api-key",
-    "DeploymentName": "gpt-4o"
+    "Endpoint": "https://demofroundryse.services.ai.azure.com/",
+    "EndpointProject": "https://demofroundryse.services.ai.azure.com/api/projects/ProjectSE",
+    "DeploymentName": "gpt-5.4",
+    "UseResponsesApi": true,
+    "ReasoningEffort": "low",
+    "ReasoningSummary": "detailed",
+    "FoundryAgentName": "mi-agente-taller"
   }
 }
 ```
@@ -21,11 +26,11 @@
 ## 🚀 Ejecución
 
 ```bash
-# Ejecutar todas las pruebas
+# Ejecutar todas las pruebas (Módulos 00 a 18)
 dotnet test
 
-# Ejecutar un módulo específico (ejemplo: módulo 03)
-dotnet test --filter "FullyQualifiedName~_03_"
+# Ejecutar un módulo específico (ejemplo: módulo 09)
+dotnet test --filter "FullyQualifiedName~_09_"
 
 # Ejecutar una prueba específica
 dotnet test --filter "Should_Use_Single_Function_Tool"
@@ -36,316 +41,176 @@ dotnet test --logger "console;verbosity=detailed"
 
 ---
 
-## 📚 Módulos
+## 🎓 Índice de los 19 Módulos (Paridad 1:1 con Python)
 
-### Módulo 00 — Creación Básica de Agentes
-**Archivo:** `Tests/00_BasicAgentCreation.cs`
-
-Muestra las diferentes formas de crear un agente con `AIAgent`:
-- **Constructor directo** usando la extensión `.AsAIAgent()` sobre `ChatClient`
-- **Constructor con opciones** usando `ChatClientAgentOptions` para configurar nombre, descripción y opciones de chat
-- **Verificación de respuesta** — crear un agente y obtener una respuesta básica
-
-| Prueba | Descripción |
-|--------|-------------|
-| `Should_Create_Agent_With_AsAIAgent_Extension` | Crea agente con la extensión simplificada |
-| `Should_Create_Agent_With_Custom_Options` | Crea agente con ChatClientAgentOptions personalizado |
-| `Should_Create_Agent_And_Get_Basic_Response` | Crea agente y verifica que responde correctamente |
+| # | Archivo C# | Notebook Python equivalente | Conceptos principales | ¿Requiere LLM? |
+|---|------------|-----------------------------|-----------------------|----------------|
+| 00 | `Tests/00_BasicAgentCreation.cs` | `00_basic_agent_creation.ipynb` | `CreateAgent`, `IChatClient.AsAIAgent()`, `RunAsync` | ✅ |
+| 01 | `Tests/01_RunningAgents.cs` | `01_running_agents.ipynb` | `RunAsync`, `RunStreamingAsync` + `TextReasoningContent`, `ChatClientAgentRunOptions` | ✅ |
+| 02 | `Tests/02_StructuredOutput.cs` | `02_structured_output.ipynb` | `RunAsync<T>()` con esquemas JSON tipados y objetos anidados | ✅ |
+| 03 | `Tests/03_FunctionTools.cs` | `03_function_tools.ipynb` | `AIFunctionFactory.Create` + `[Description]`, lambdas y plugin `LightsPlugin` | ✅ |
+| 04 | `Tests/04_ToolApproval.cs` | `04_tool_approval.ipynb` | `ApprovalRequiredAIFunction`, `ToolApprovalRequestContent` y ciclo completo HITL | ✅ |
+| 05 | `Tests/05_Multimodal.cs` | `05_multimodal.ipynb` | `ChatMessage` con `UriContent` (URL) y `DataContent` (base64 inline) | ✅ |
+| 06 | `Tests/06_ConversationsSessions.cs` | `06_conversations_sessions.ipynb` | `AgentSession`, `StateBag`, `InMemoryChatHistoryProvider`, serialización y compactación (`SlidingWindow`, `Summarization`, `Pipeline`) | ✅ |
+| 07 | `Tests/07_ContextProviders.cs` | `07_context_providers.ipynb` | `AIContextProvider`, múltiples proveedores y estado por sesión | ✅ |
+| 08 | `Tests/08_AgentPipelineMiddleware.cs` | `08_agent_pipeline_middleware.ipynb` | `agent.AsBuilder().Use(...)`, patrón cebolla y captura de metadatos | ✅ |
+| **09** | `Tests/09_OrchestrationSequential.cs` | `09_orchestration_sequential.ipynb` | 🆕 `AgentWorkflowBuilder.BuildSequential`, streaming por autor, `ForwardIncomingMessages = false` y pausa HITL | ✅ |
+| **10** | `Tests/10_OrchestrationConcurrent.cs` | `10_orchestration_concurrent.ipynb` | 🆕 `AgentWorkflowBuilder.BuildConcurrent`, agregador custom + síntesis LLM y streaming paralelo | ✅ |
+| **11** | `Tests/11_OrchestrationHandoff.cs` | `11_orchestration_handoff.ipynb` | 🆕 `AgentWorkflowBuilder.CreateHandoffBuilderWith`, `.WithHandoffs` restringidos y conversación multi-turno | ✅ |
+| **12** | `Tests/12_OrchestrationGroupChat.cs` | `12_orchestration_groupchat.ipynb` | 🆕 `CreateGroupChatBuilderWith`, `RoundRobinGroupChatManager`, selector por contenido, moderador LLM y junta de equipo | ✅ |
+| 13 | `Tests/13_WorkflowsExecutors.cs` | `13_workflows_executors.ipynb` | `Executor<TIn, TOut>`, `[YieldsOutput]`, `WorkflowBuilder` y estado compartido | ❌ |
+| 14 | `Tests/14_WorkflowsEdges.cs` | `14_workflows_edges.ipynb` | `AddEdge`, `AddEdge<T>(condition:)`, 🆕 `AddSwitch` (`SwitchBuilder`) y 🆕 `AddFanOutEdge<T>` (`targetSelector`) | ❌ |
+| 15 | `Tests/15_WorkflowsEvents.cs` | `15_workflows_events.ipynb` | `ExecutorCompletedEvent`, `WorkflowOutputEvent` y loop convergente (`Guesser` ↔ `Judge`) | ❌ |
+| 16 | `Tests/16_MultipleAgents.cs` | `16_multiple_agents.ipynb` | Coordinación manual de agentes en secuencia y en paralelo con `Task.WhenAll` | ✅ |
+| 17 | `Tests/17_AgentsInWorkflows.cs` | `17_agents_in_workflows.ipynb` | Resumen de `AgentWorkflowBuilder` + grafo manual con `BindAsExecutor` y enrutamiento condicional | ✅ |
+| **18** | `Tests/18_FoundryAgents.cs` | `18_foundry_agents.ipynb` | 🆕 `AIProjectClient.AsAIAgent`, `FoundryAITool` (Code Interpreter + Web Search), tools locales y `FoundryAgent` versionado | ✅ |
 
 ---
 
-### Módulo 01 — Ejecución de Agentes
-**Archivo:** `Tests/01_RunningAgents.cs`
+## 📚 Detalle por Módulo
 
-Demuestra los modos de ejecución de un agente:
-- **RunAsync** — ejecución completa que retorna `AgentResponse` con propiedad `.Text`
-- **RunStreamingAsync** — ejecución en streaming que retorna `AgentResponseUpdate` con propiedad `.Text`
-- **RunOptions** — configuración personalizada con `ChatClientAgentRunOptions`
+### Módulo 00 — Creación Básica de Agentes (`Tests/00_BasicAgentCreation.cs`)
+| Prueba | Descripción |
+|--------|-------------|
+| `Should_Create_Agent_With_Custom_Options` | Crea agente con nombre, instrucciones y descripción |
+| `Should_Create_Agent_And_Get_Basic_Response` | Crea agente y verifica que responde correctamente |
+| `Should_Create_Agent_With_AsAIAgent_Extension` | Crea `IChatClient` compartido y lo convierte con `.AsAIAgent()` |
 
+### Módulo 01 — Ejecución de Agentes (`Tests/01_RunningAgents.cs`)
 | Prueba | Descripción |
 |--------|-------------|
 | `Should_Run_Agent_And_Get_Complete_Response` | Ejecución completa con `RunAsync` |
-| `Should_Stream_Response_Token_By_Token` | Streaming token por token con `RunStreamingAsync` |
-| `Should_Run_Agent_With_Custom_Run_Options` | Ejecución con opciones personalizadas de chat |
+| `Should_Stream_Response_Token_By_Token` | Streaming token por token con `RunStreamingAsync` y captura de `TextReasoningContent` |
+| `Should_Run_Agent_With_Custom_Run_Options` | Ejecución con opciones personalizadas (`Temperature`, `MaxOutputTokens`) |
 
----
-
-### Módulo 02 — Salida Estructurada
-**Archivo:** `Tests/02_StructuredOutput.cs`
-
-Demuestra cómo obtener respuestas como objetos tipados usando `RunAsync<T>`:
-- El framework configura automáticamente el esquema JSON a partir del tipo `T`
-- No se necesita pasar `ChatOptions` ni `ResponseFormat` manualmente
-- La respuesta es `AgentResponse<T>` con propiedad `.Result`
-
+### Módulo 02 — Salida Estructurada (`Tests/02_StructuredOutput.cs`)
 | Prueba | Descripción |
 |--------|-------------|
-| `Should_Return_Structured_Sentiment_Analysis` | Extrae análisis de sentimiento como objeto tipado |
-| `Should_Return_Structured_Nested_Object` | Extrae objetos anidados complejos (persona con dirección) |
+| `Should_Return_Structured_Sentiment_Analysis` | Extrae análisis de sentimiento como objeto tipado con `RunAsync<SentimentAnalysis>` |
+| `Should_Return_Structured_Nested_Object` | Extrae objetos anidados complejos (`ExtractedPersonInfo` + `AddressInfo`) |
 
----
-
-### Módulo 03 — Herramientas de Función (Function Tools)
-**Archivo:** `Tests/03_FunctionTools.cs`
-
-Muestra cómo extender las capacidades del agente con herramientas:
-- Herramientas definidas como métodos estáticos con `[Description]`
-- Selección automática de herramienta según el contexto
-- Lambdas inline como herramientas rápidas
-
+### Módulo 03 — Herramientas de Función (`Tests/03_FunctionTools.cs`)
 | Prueba | Descripción |
 |--------|-------------|
-| `Should_Use_Single_Function_Tool` | Agente usa una herramienta del clima |
-| `Should_Select_Appropriate_Tool_From_Multiple` | Agente selecciona entre calculadora y clima |
-| `Should_Use_Inline_Lambda_Tools` | Herramientas definidas como lambdas |
-| `Should_Use_Lights_Plugin_Tools` | Agente controla luces con LightsPlugin (listar y encender/apagar) |
+| `Should_Use_Single_Function_Tool` | Agente usa la herramienta `GetWeather` |
+| `Should_Select_Appropriate_Tool_From_Multiple` | Agente selecciona entre clima, hora y búsqueda de productos |
+| `Should_Use_Inline_Lambda_Tools` | Herramientas definidas como lambdas en línea |
+| `Should_Use_Lights_Plugin_Tools` | Agente controla luces inteligentes con `LightsPlugin` |
 
----
-
-### Módulo 04 — Aprobación de Herramientas (Human-in-the-Loop)
-**Archivo:** `Tests/04_ToolApproval.cs`
-
-Demuestra el patrón Human-in-the-Loop donde ciertas herramientas requieren aprobación antes de ejecutarse:
-- Uso de `RequiresConfirmation` en las herramientas
-- Manejo de `AgentConversationToolCall` para aprobar/rechazar
-- Mezcla de herramientas normales y con aprobación
-
+### Módulo 04 — Aprobación de Herramientas / HITL (`Tests/04_ToolApproval.cs`)
 | Prueba | Descripción |
 |--------|-------------|
-| `Should_Require_Approval_Before_Sending_Email` | Herramienta de email requiere confirmación |
-| `Should_Mix_Normal_And_Approval_Tools` | Combina herramientas normales y con aprobación |
+| `Should_Require_Approval_Before_Sending_Email` | Intercepta `ToolApprovalRequestContent`, aprueba y completa el envío de correo |
+| `Should_Mix_Normal_And_Approval_Tools` | Combina búsqueda directa (`SearchDatabase`) y eliminación con aprobación (`DeleteRecord`) |
 
----
-
-### Módulo 05 — Multimodal (Análisis de Imágenes)
-**Archivo:** `Tests/05_Multimodal.cs`
-
-Muestra cómo enviar imágenes al agente para análisis usando `ChatMessage` con contenido multimodal:
-- Envío de URL de imagen como `UriContent`
-- Combinación de texto e imagen en un solo mensaje
-
+### Módulo 05 — Multimodal (`Tests/05_Multimodal.cs`)
 | Prueba | Descripción |
 |--------|-------------|
-| `Should_Analyze_Image_From_Url` | Analiza una imagen desde URL |
-| `Should_Process_Text_And_Image_Together` | Procesa texto e imagen combinados |
+| `Should_Analyze_Image_From_Url` | Analiza una imagen pública con `UriContent` |
+| `Should_Process_Text_And_Image_Together` | Analiza una imagen PNG en base64 inline con `DataContent` |
 
----
-
-### Módulo 06 — Conversaciones y Sesiones
-**Archivo:** `Tests/06_ConversationsSessions.cs`
-
-Demuestra la gestión de sesiones y estado:
-- **AgentSession** — mantiene contexto conversacional entre mensajes
-- **Serialización** — `SerializeSessionAsync` retorna `JsonElement`, `DeserializeSessionAsync` recibe `JsonElement`
-- **StateBag** — almacén de estado personalizado con `SetValue<T>`/`GetValue<T>` (T debe ser tipo referencia)
-
+### Módulo 06 — Conversaciones, Sesiones y Compactación (`Tests/06_ConversationsSessions.cs`)
 | Prueba | Descripción |
 |--------|-------------|
-| `Should_Maintain_Conversation_Context_With_Session` | Verifica persistencia de contexto con sesión |
-| `Should_Not_Remember_Without_Session` | Demuestra que sin sesión no hay memoria |
-| `Should_Serialize_And_Deserialize_Session` | Serializa/deserializa sesión como JsonElement |
-| `Should_Use_StateBag_For_Custom_Session_State` | Usa StateBag para estado personalizado |
+| `Should_Not_Remember_Without_Session` | Demuestra aislamiento entre sesiones distintas |
+| `Should_Maintain_Conversation_Context_With_Session` | Persistencia de contexto en 3 turnos |
+| `Should_Use_StateBag_For_Custom_Session_State` | Almacena metadatos personalizados en `session.StateBag` |
+| `Should_Store_History_With_InMemoryChatHistoryProvider` | Inspecciona el historial almacenado con `InMemoryChatHistoryProvider` |
+| `Should_Serialize_And_Deserialize_Session` | Serializa y restaura una sesión con `SerializeSessionAsync` / `DeserializeSessionAsync` |
+| `Should_Compact_History_With_SlidingWindowStrategy` | Compacta historial con ventana deslizante (`SlidingWindowCompactionStrategy`) |
+| `Should_Compact_History_With_SummarizationStrategy` | Resume turnos antiguos con LLM (`SummarizationCompactionStrategy`) |
+| `Should_Compact_History_With_PipelineStrategy` | Pipeline compuesto (`ToolResult` → `Summarization` → `SlidingWindow`) |
 
----
-
-### Módulo 07 — Proveedores de Contexto (Context Providers)
-**Archivo:** `Tests/07_ContextProviders.cs`
-
-Muestra cómo inyectar información contextual automáticamente en cada ejecución:
-- Implementación de `IAIContextProvider` personalizado
-- Se configuran via `ChatClientAgentOptions.AIContextProviders` (propiedad de solo lectura en el agente)
-- Múltiples proveedores combinados
-
+### Módulo 07 — Proveedores de Contexto (`Tests/07_ContextProviders.cs`)
 | Prueba | Descripción |
 |--------|-------------|
-| `Should_Inject_System_Info_Via_Context_Provider` | Inyecta fecha/hora del sistema |
-| `Should_Combine_Multiple_Context_Providers` | Combina proveedor de sistema y guardrails de seguridad |
-| `Should_Track_Session_State_In_Provider` | Proveedor que mantiene estado entre invocaciones |
+| `Should_Inject_System_Info_Via_Context_Provider` | Inyecta fecha/hora del sistema con `AIContextProvider` |
+| `Should_Combine_Multiple_Context_Providers` | Combina información del sistema y guardrails de seguridad |
+| `Should_Track_Session_State_In_Provider` | Mantiene contador de interacciones en `session.StateBag` |
 
----
-
-### Módulo 08 — Pipeline y Middleware
-**Archivo:** `Tests/08_AgentPipelineMiddleware.cs`
-
-Demuestra el patrón pipeline para interceptar y modificar ejecuciones:
-- **AIAgentBuilder.Use()** con delegado de 5 parámetros: `(messages, session, options, next, ct)`
-- Middleware de logging, auditoría y metadata
-- Encadenamiento de múltiples middleware
-
+### Módulo 08 — Pipeline y Middleware (`Tests/08_AgentPipelineMiddleware.cs`)
 | Prueba | Descripción |
 |--------|-------------|
-| `Should_Execute_Middleware_Before_And_After` | Middleware que ejecuta lógica antes y después |
-| `Should_Chain_Multiple_Middleware` | Cadena de middleware en orden |
-| `Should_Use_Middleware_To_Track_With_Metadata` | Middleware para tracking con metadatos |
+| `Should_Execute_Middleware_Before_And_After` | Middleware de logging antes y después de la ejecución |
+| `Should_Chain_Multiple_Middleware` | Cadena de 3 middlewares en patrón cebolla |
+| `Should_Use_Middleware_To_Track_With_Metadata` | Captura metadatos del mensaje entrante |
 
----
+### Módulo 09 — Orchestration: Sequential (`Tests/09_OrchestrationSequential.cs`)
+| Prueba | Descripción |
+|--------|-------------|
+| `Should_Run_Basic_Sequential_Pipeline_Analista_To_Writer` | Pipeline básico: `analista` → `writer` |
+| `Should_Stream_Three_Agent_Sequential_Pipeline_Analista_Writer_Editor` | Streaming en tiempo real: `analista` → `writer` → `editor` |
+| `Should_Chain_Only_Agent_Responses_In_Translation_Pipeline` | Cadena de traducción Español → Inglés → Francés donde cada agente solo ve al anterior |
+| `Should_Pause_Sequential_Pipeline_For_Human_In_The_Loop_Review` | Pausa el pipeline secuencial tras `writer` con `RequestInfoEvent` y continúa tras aprobar |
 
-### Módulo 09 — Workflows: Ejecutores (Executors)
-**Archivo:** `Tests/09_WorkflowsExecutors.cs`
+### Módulo 10 — Orchestration: Concurrent (`Tests/10_OrchestrationConcurrent.cs`)
+| Prueba | Descripción |
+|--------|-------------|
+| `Should_Run_Concurrent_FanOut_With_Three_Experts` | Fan-out paralelo con 3 expertos (`researcher`, `marketer`, `legal`) |
+| `Should_Consolidate_Concurrent_Results_With_Custom_Aggregator_LLM` | Agregador custom + síntesis ejecutiva con agente `summarizer` |
+| `Should_Stream_Concurrent_Intermediate_Outputs` | Streaming concurrente agrupado por autor |
 
-Introduce los workflows con ejecutores — unidades de procesamiento que transforman datos:
-- `Executor<TInput, TOutput>` — ejecutor con entrada y salida tipada
-- `Executor<TInput>` con `[YieldsOutput]` — ejecutor terminal que genera salida del workflow
-- `InProcessExecution.RunStreamingAsync` para ejecutar workflows
-- `WorkflowEvent`, `ExecutorCompletedEvent`, `WorkflowOutputEvent` para monitoreo
+### Módulo 11 — Orchestration: Handoff (`Tests/11_OrchestrationHandoff.cs`)
+| Prueba | Descripción |
+|--------|-------------|
+| `Should_Build_Handoff_Workflow_With_Restricted_Routes` | Configura rutas de handoff restringidas entre triaje y especialistas |
+| `Should_Run_Autonomous_Handoff_For_Order_Refund` | Handoff autónomo desde triaje hacia `refund_agent` |
+| `Should_Handle_Multi_Turn_Customer_Support_With_Handoffs` | Simulación multi-turno cambiando de especialista según la consulta |
 
+### Módulo 12 — Orchestration: Group Chat (`Tests/12_OrchestrationGroupChat.cs`)
+| Prueba | Descripción |
+|--------|-------------|
+| `Should_Run_GroupChat_With_RoundRobin_Selector` | Group chat con `RoundRobinGroupChatManager` (`Researcher` ↔ `Writer`) |
+| `Should_Run_GroupChat_With_Content_Based_Selector` | Selector custom basado en el último autor (`ContentBasedGroupChatManager`) |
+| `Should_Run_GroupChat_With_LLM_Orchestrator_Agent` | Orquestador basado en agente LLM (`Orchestrator`) |
+| `Should_Run_Development_Team_Meeting_With_AI_TechLead_Moderator` | Junta técnica de 4 agentes (`Arquitecto`, `Desarrollador`, `DBA`, `ProjectManager`) moderada por `TechLead` |
+
+### Módulo 13 — Workflows: Ejecutores (`Tests/13_WorkflowsExecutors.cs`)
 | Prueba | Descripción |
 |--------|-------------|
 | `Should_Run_Sequential_Workflow_With_Two_Executors` | Pipeline secuencial de 2 ejecutores |
 | `Should_Run_Three_Executor_Pipeline` | Pipeline de 3 ejecutores encadenados |
-| `Should_Share_State_Between_Executors` | Ejecutores comparten estado vía WorkflowContext |
+| `Should_Share_State_Between_Executors` | Estado compartido vía `QueueStateUpdateAsync` / `ReadStateAsync` |
 
----
-
-### Módulo 10 — Workflows: Edges y Enrutamiento Condicional
-**Archivo:** `Tests/10_WorkflowsEdges.cs`
-
-Demuestra enrutamiento en workflows:
-- **Edge directo** — `AddEdge(from, to)`: flujo incondicional
-- **Edge condicional** — `AddEdge<T>(from, to, condition:)`: bifurcación según resultado (requiere tipo explícito)
-- `WithOutputFrom()` para definir múltiples puntos de salida
-
+### Módulo 14 — Workflows: Edges Condicionales (`Tests/14_WorkflowsEdges.cs`)
 | Prueba | Descripción |
 |--------|-------------|
 | `Should_Route_Through_Direct_Edges` | Enrutamiento directo secuencial |
 | `Should_Route_Conditionally_To_Positive_Handler` | Bifurcación condicional → ruta positiva |
 | `Should_Route_Conditionally_To_Negative_Handler` | Bifurcación condicional → ruta negativa |
+| `Should_Route_With_Switch_Case_Edge_Group` | Enrutamiento multi-rama con `AddSwitch` (`high`, `medium`, `default`) |
+| `Should_Fan_Out_With_Multi_Selection_Edge_Group` | Fan-out dinámico con `AddFanOutEdge<ContentMessage>` (`Logger`, `Notifier`, `Archiver`) |
 
----
-
-### Módulo 11 — Workflows: Eventos y Patrones Avanzados
-**Archivo:** `Tests/11_WorkflowsEvents.cs`
-
-Cubre patrones avanzados de workflows:
-- Captura de eventos durante la ejecución (`ExecutorCompletedEvent`, `WorkflowOutputEvent`)
-- Patrón loop — workflows que repiten ejecución hasta cumplir una condición
-- Monitoreo detallado del flujo de datos entre ejecutores
-
+### Módulo 15 — Workflows: Eventos y Loops (`Tests/15_WorkflowsEvents.cs`)
 | Prueba | Descripción |
 |--------|-------------|
-| `Should_Capture_Executor_Completed_Events` | Captura eventos de completado de cada ejecutor |
-| `Should_Capture_Workflow_Output_Event` | Captura el evento de salida final del workflow |
-| `Should_Execute_Loop_Until_Number_Found` | Workflow con bucle condicionado |
+| `Should_Capture_Executor_Completed_Events` | Captura eventos `ExecutorCompletedEvent` |
+| `Should_Capture_Workflow_Output_Event` | Captura el evento `WorkflowOutputEvent` |
+| `Should_Execute_Loop_Until_Number_Found` | Loop convergente de búsqueda binaria (`Guesser` ↔ `Judge`) |
 
----
-
-### Módulo 12 — Múltiples Agentes en una Ejecución
-**Archivo:** `Tests/12_MultipleAgents.cs`
-
-Demuestra la coordinación manual de múltiples agentes usando sesiones y `RunAsync`:
-- **Secuencial** — un agente genera contenido y otro lo evalúa
-- **Pipeline** — cadena de 3 agentes donde la salida de uno alimenta al siguiente
-- **Fan-out** — múltiples agentes analizan el mismo input en paralelo
-
+### Módulo 16 — Múltiples Agentes Coordinados Manualmente (`Tests/16_MultipleAgents.cs`)
 | Prueba | Descripción |
 |--------|-------------|
 | `Should_Run_Writer_And_Critic_Sequentially` | Escritor genera, Crítico evalúa secuencialmente |
-| `Should_Run_Three_Agent_Pipeline` | Pipeline: Redactor → Traductor → Resumidor |
-| `Should_Run_Multiple_Agents_On_Same_Input` | Fan-out: 3 agentes analizan el mismo mensaje |
+| `Should_Run_Three_Agent_Pipeline` | Pipeline manual: Redactor → Traductor → Resumidor |
+| `Should_Run_Multiple_Agents_On_Same_Input` | Fan-out paralelo con `Task.WhenAll` |
 
----
-
-### Módulo 13 — Agentes en Workflows (AgentWorkflowBuilder + WorkflowBuilder)
-**Archivo:** `Tests/13_AgentsInWorkflows.cs`
-
-Integra agentes AI dentro del framework de workflows de dos formas:
-
-**Orquestación de alto nivel (`AgentWorkflowBuilder`):**
-- **BuildSequential** — pipeline de agentes donde la salida fluye al siguiente
-- **BuildConcurrent** — agentes en paralelo (fan-out) con agregación automática
-- **CreateGroupChatBuilderWith** — group chat con `RoundRobinGroupChatManager`
-
-**Workflow manual con edges (`WorkflowBuilder` + `BindAsExecutor`):**
-- Convierte agentes AI en nodos del grafo con `agent.BindAsExecutor(AIAgentHostOptions)`
-- Conecta nodos manualmente con `AddEdge(from, to)` — mismo patrón de los módulos 09-11
-- Control total sobre la topología del grafo de agentes
-- Usa `TurnToken(emitEvents: true)` para activar agentes y `AgentResponseUpdateEvent` para streaming
-
-**Enrutamiento condicional con agentes (`AddEdge<object>` + clausura):**
-- Combina el patrón de edges condicionales del módulo 10 con agentes AI como nodos
-- Un agente clasificador analiza el input y los edges condicionales enrutan al agente correcto
-- Usa `AddEdge<object>` con clausura para capturar el estado de clasificación entre mensajes
-- `ForwardIncomingMessages = false` en el clasificador evita que reenvíe el input original antes de clasificar
-- **Insight clave:** `AIAgentHostExecutor` envía `List<ChatMessage>` ANTES que `TurnToken` — la clausura captura la clasificación del primer mensaje y aplica la misma decisión al segundo
-
+### Módulo 17 — Agentes en Workflows (`Tests/17_AgentsInWorkflows.cs`)
 | Prueba | Descripción |
 |--------|-------------|
-| `Should_Run_Sequential_Agent_Workflow` | Pipeline secuencial: Escritor → Traductor |
-| `Should_Run_Concurrent_Agent_Workflow` | Agentes concurrentes: Optimista ↔ Pesimista |
-| `Should_Run_GroupChat_Agent_Workflow` | Group chat round-robin: Desarrollador ↔ Diseñador ↔ Gerente |
-| `Should_Run_Agent_Workflow_With_Manual_Edges` | Workflow manual con edges: Investigador → Resumidor vía `BindAsExecutor` + `AddEdge` |
-| `Should_Route_Conditionally_To_Negative_Agent` | Enrutamiento condicional: Clasificador → Optimista / Pesimista vía `AddEdge<object>` con condición |
+| `Should_Run_Sequential_Agent_Workflow` | Pipeline secuencial con `AgentWorkflowBuilder.BuildSequential` |
+| `Should_Run_Concurrent_Agent_Workflow` | Agentes concurrentes con `AgentWorkflowBuilder.BuildConcurrent` |
+| `Should_Run_GroupChat_Agent_Workflow` | Group chat round-robin con `CreateGroupChatBuilderWith` |
+| `Should_Run_Agent_Workflow_With_Manual_Edges` | Grafo manual con `BindAsExecutor` + `AddEdge` |
+| `Should_Route_Conditionally_To_Negative_Agent` | Enrutamiento condicional con agentes AI |
 
----
+### Módulo 18 — Agentes con Microsoft Foundry (`Tests/18_FoundryAgents.cs`)
+| Prueba | Descripción |
+|--------|-------------|
+| `Should_Run_Direct_Inference_With_Foundry_Client` | Inferencia directa con `AIProjectClient.AsAIAgent(model, ...)` |
+| `Should_Use_Foundry_BuiltIn_Tools` | Herramientas integradas de Foundry (`CreateCodeInterpreterTool`, `CreateWebSearchTool`) |
+| `Should_Use_Foundry_Agent_With_Local_Function_Tools` | Agente de Foundry combinado con función local C# (`ObtenerClima`) |
+| `Should_Create_And_Run_Versioned_Foundry_Agent` | Publica y ejecuta un `FoundryAgent` versionado en Foundry |
+| `Should_Maintain_Multi_Turn_Session_With_Foundry_Agent` | Conversación multi-turno con sesión sobre `FoundryAgent` |
+| `Should_Compare_Direct_Foundry_Client_And_Managed_Foundry_Agent` | Comparación lado a lado entre inferencia directa y agente gestionado |
 
-## 🏗️ Estructura del proyecto
-
-```
-01-AgentFrameworkTests/
-├── 01-AgentFrameworkTests.csproj   # Proyecto xUnit con dependencias
-├── WORKSHOP.md                     # Esta guía
-├── Helpers/
-│   └── TestConfiguration.cs        # Configuración de Azure OpenAI
-├── Tests/
-│   ├── 00_BasicAgentCreation.cs    # Creación de agentes
-│   ├── 01_RunningAgents.cs         # Ejecución y streaming
-│   ├── 02_StructuredOutput.cs      # Salida estructurada con RunAsync<T>
-│   ├── 03_FunctionTools.cs         # Herramientas de función
-│   ├── 04_ToolApproval.cs          # Aprobación Human-in-the-Loop
-│   ├── 05_Multimodal.cs            # Análisis de imágenes
-│   ├── 06_ConversationsSessions.cs # Sesiones y estado
-│   ├── 07_ContextProviders.cs      # Proveedores de contexto
-│   ├── 08_AgentPipelineMiddleware.cs # Pipeline y middleware
-│   ├── 09_WorkflowsExecutors.cs    # Workflows: ejecutores
-│   ├── 10_WorkflowsEdges.cs        # Workflows: edges condicionales
-│   └── 11_WorkflowsEvents.cs       # Workflows: eventos y loops
-│   ├── 12_MultipleAgents.cs        # Múltiples agentes coordinados
-│   └── 13_AgentsInWorkflows.cs     # Agentes en workflows (AgentWorkflowBuilder)
-└── appsettings.json                # Configuración Azure OpenAI
-```
-
-## 📦 Paquetes NuGet utilizados
-
-| Paquete | Versión | Descripción |
-|---------|---------|-------------|
-| `Microsoft.Agents.AI.OpenAI` | 1.0.0-rc4 | Agentes con AIAgent (.AsAIAgent()) |
-| `Microsoft.Agents.AI.Workflows` | 1.0.0-rc4 | Workflows, ejecutores y edges |
-| `Microsoft.Extensions.AI.OpenAI` | 10.3.0 | Integración con Microsoft.Extensions.AI |
-| `Azure.AI.OpenAI` | 2.2.0-beta.1 | Cliente Azure OpenAI |
-| `Microsoft.Extensions.Configuration.Json` | 9.0.4 | Configuración desde JSON |
-| `xunit` | 2.9.3 | Framework de pruebas |
-
-## 🔑 Conceptos clave del API
-
-| Concepto | Detalle |
-|----------|---------|
-| `AIAgent` | Agente principal — se crea con `ChatClient.AsAIAgent()` + opciones |
-| `AgentSession` | Sesión conversacional — se crea con `agent.CreateSessionAsync()` |
-| `AgentResponse.Text` | Texto de respuesta (no `.Message`) |
-| `AgentResponse<T>.Result` | Resultado tipado (no `.Value`) |
-| `AgentResponseUpdate.Text` | Token en streaming (no `.ContentUpdate`) |
-| `RunAsync<T>` | Salida estructurada — el framework configura JSON schema automáticamente |
-| `SerializeSessionAsync` | Retorna `JsonElement` (no `string`) |
-| `StateBag.SetValue<T>` | T debe ser tipo referencia (`class`) |
-| `AIContextProviders` | Solo lectura en `AIAgent` — configurar via `ChatClientAgentOptions` |
-| `AIAgentBuilder.Use()` | Middleware con firma `(messages, session, options, next, ct)` |
-| `AddEdge<T>` | Edge condicional requiere tipo explícito |
-| `AgentWorkflowBuilder.BuildSequential` | Pipeline secuencial de agentes AI en un workflow |
-| `AgentWorkflowBuilder.BuildConcurrent` | Agentes AI en paralelo (fan-out) con agregación |
-| `AgentWorkflowBuilder.CreateGroupChatBuilderWith` | Group chat con gestor de turnos (ej. round-robin) |
-| `TurnToken(emitEvents: true)` | Activa procesamiento de agentes y emite eventos de streaming |
-| `AgentResponseUpdateEvent` | Evento de streaming parcial de texto del agente |
-| `RoundRobinGroupChatManager` | Gestor de turnos round-robin para group chat |
-| `BindAsExecutor(AIAgentHostOptions)` | Convierte un `AIAgent` en `ExecutorBinding` compatible con `WorkflowBuilder.AddEdge()` |
-| `AIAgentHostOptions` | Opciones para alojar agentes en workflows: `ReassignOtherAgentsAsUsers`, `ForwardIncomingMessages` |
-| `AddEdge<object>` con clausura | Patrón para enrutamiento condicional con agentes: captura estado de clasificación de `List<ChatMessage>` y lo aplica a `TurnToken` |
-| `ForwardIncomingMessages = false` | Evita que el agente reenvíe mensajes entrantes antes de procesar — necesario en agentes clasificadores |
-
-## ⚠️ Notas importantes
-
-1. **Las pruebas de los módulos 00-08, 12-13 requieren conexión a Azure OpenAI** — utilizan IA real.
-2. **Los módulos 09-11 (Workflows) son determinísticos** — no requieren IA, usan ejecutores locales.
-3. **El módulo 13 combina agentes con workflows** — usa `AgentWorkflowBuilder` (alto nivel), `WorkflowBuilder` + `BindAsExecutor` (manual) y enrutamiento condicional con `AddEdge<object>` + clausura (requiere Azure OpenAI).
-3. **`RunAsync<T>` no necesita `ChatOptions` ni `ResponseFormat`** — el framework infiere el esquema JSON del tipo genérico automáticamente.
-4. **`StateBag` solo acepta tipos referencia** — usar `string` en lugar de `int`, `bool`, etc.
-5. **Los warnings CS8602/CS8604 son esperados** — se suprimen o son inofensivos en el contexto de pruebas.

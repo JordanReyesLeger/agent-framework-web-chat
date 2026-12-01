@@ -29,15 +29,15 @@ public class _02_StructuredOutput
     internal class SentimentAnalysis
     {
         [JsonPropertyName("sentiment")]
-        [Description("The detected sentiment: positive, negative, or neutral")]
+        [Description("Sentimiento detectado: positive, negative, o neutral")]
         public string Sentiment { get; set; } = string.Empty;
 
         [JsonPropertyName("confidence")]
-        [Description("Confidence score between 0.0 and 1.0")]
+        [Description("Score de confianza entre 0.0 y 1.0")]
         public double Confidence { get; set; }
 
         [JsonPropertyName("explanation")]
-        [Description("Brief explanation of why this sentiment was detected")]
+        [Description("Breve explicación de por qué se detectó este sentimiento")]
         public string Explanation { get; set; } = string.Empty;
     }
 
@@ -81,7 +81,7 @@ public class _02_StructuredOutput
     public async Task Should_Return_Structured_Sentiment_Analysis()
     {
         AIAgent agent = TestConfiguration.CreateAgent(
-            instructions: "Eres un motor de análisis de sentimiento. Analiza el sentimiento del texto proporcionado y responde con el formato estructurado solicitado.");
+            instructions: "Eres un motor de análisis de sentimiento. Analiza el sentimiento del texto proporcionado y responde SIEMPRE con JSON válido que cumpla el esquema solicitado.");
 
         // Crear sesión (requerida para RunAsync)
         AgentSession session = await agent.CreateSessionAsync();
@@ -89,7 +89,7 @@ public class _02_StructuredOutput
         // RunAsync<T> fuerza al modelo a devolver JSON con el esquema de SentimentAnalysis
         // El framework configura automáticamente el formato de respuesta basado en el tipo T
         AgentResponse<SentimentAnalysis> response = await agent.RunAsync<SentimentAnalysis>(
-            "I absolutely love this new Agent Framework! It makes building AI agents so much easier and fun!",
+            "¡Me encanta este nuevo Agent Framework! Hace que construir agentes de IA sea mucho más fácil y divertido.",
             session);
 
         // Verificar que la respuesta se deserializó correctamente
@@ -112,14 +112,14 @@ public class _02_StructuredOutput
     public async Task Should_Return_Structured_Nested_Object()
     {
         AIAgent agent = TestConfiguration.CreateAgent(
-            instructions: "Extraes información de personas del texto. Responde con el formato estructurado solicitado.");
+            instructions: "Extraes información de personas del texto. Responde SIEMPRE con JSON válido que cumpla el esquema solicitado.");
 
         // Crear sesión (requerida para RunAsync)
         AgentSession session = await agent.CreateSessionAsync();
 
         // Texto del cual extraer la información
-        string text = "Maria Garcia is a 35-year-old software architect from Madrid, Spain. " +
-                       "She specializes in C#, Azure, and AI/ML technologies.";
+        string text = "María García es una arquitecta de software de 35 años de Madrid, España. " +
+                       "Se especializa en C#, Azure y tecnologías de IA/ML.";
 
         // RunAsync<T> configura automáticamente el esquema JSON del tipo especificado
         AgentResponse<ExtractedPersonInfo> response = await agent.RunAsync<ExtractedPersonInfo>(

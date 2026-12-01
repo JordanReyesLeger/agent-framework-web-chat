@@ -121,7 +121,7 @@ internal sealed class JudgeNumberExecutor : Executor<int>
 }
 
 /// <summary>
-/// Módulo 11: Workflows — Eventos y patrones avanzados.
+/// Módulo 15: Workflows — Eventos y patrones avanzados.
 ///
 /// Los workflows emiten eventos durante la ejecución que permiten:
 /// - ExecutorCompletedEvent: observar cuándo cada ejecutor termina y qué resultado produjo
@@ -132,11 +132,11 @@ internal sealed class JudgeNumberExecutor : Executor<int>
 ///   SendMessageAsync para enviar mensajes tipados entre ellos. El loop termina
 ///   cuando un ejecutor emite YieldOutputAsync en lugar de SendMessageAsync.
 /// </summary>
-public class _11_WorkflowsEvents
+public class _15_WorkflowsEvents
 {
     private readonly ITestOutputHelper _output;
 
-    public _11_WorkflowsEvents(ITestOutputHelper output)
+    public _15_WorkflowsEvents(ITestOutputHelper output)
     {
         _output = output;
     }

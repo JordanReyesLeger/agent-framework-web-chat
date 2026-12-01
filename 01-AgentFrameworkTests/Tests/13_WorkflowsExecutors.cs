@@ -78,7 +78,7 @@ internal sealed class StateReaderExecutor() : Executor<string>("StateReader")
 }
 
 /// <summary>
-/// Módulo 09: Workflows — Ejecutores (Executors).
+/// Módulo 13: Workflows — Ejecutores (Executors).
 /// Introduce el concepto de workflows y ejecutores en Agent Framework.
 /// Un Executor es la unidad fundamental de trabajo que procesa un mensaje de entrada
 /// y produce un resultado. Los ejecutores se conectan mediante edges para formar workflows.
@@ -89,11 +89,11 @@ internal sealed class StateReaderExecutor() : Executor<string>("StateReader")
 /// - WorkflowBuilder: construye el grafo de ejecutores conectados por edges
 /// - InProcessExecution.RunStreamingAsync: ejecuta el workflow y devuelve un StreamingRun
 /// </summary>
-public class _09_WorkflowsExecutors
+public class _13_WorkflowsExecutors
 {
     private readonly ITestOutputHelper _output;
 
-    public _09_WorkflowsExecutors(ITestOutputHelper output)
+    public _13_WorkflowsExecutors(ITestOutputHelper output)
     {
         _output = output;
     }

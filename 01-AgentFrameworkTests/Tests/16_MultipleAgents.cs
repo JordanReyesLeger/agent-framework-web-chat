@@ -7,21 +7,15 @@ using Xunit.Abstractions;
 namespace AgentFrameworkTests.Tests;
 
 /// <summary>
-/// Módulo 12: Múltiples agentes en una sola ejecución.
+/// Módulo 16: Múltiples agentes (coordinación manual).
 /// Demuestra cómo crear varios agentes especializados y coordinarlos
-/// de forma secuencial, donde la salida de un agente alimenta al siguiente.
-///
-/// Patrones clave:
-/// - Crear múltiples AIAgent con instrucciones diferentes
-/// - Ejecutar agentes secuencialmente: la respuesta de uno se pasa como entrada al siguiente
-/// - Cada agente mantiene su propia sesión y contexto independiente
-/// - Coordinar agentes sin usar workflows (patrón manual simple)
+/// de forma secuencial o en paralelo con Task.WhenAll.
 /// </summary>
-public class _12_MultipleAgents
+public class _16_MultipleAgents
 {
     private readonly ITestOutputHelper _output;
 
-    public _12_MultipleAgents(ITestOutputHelper output)
+    public _16_MultipleAgents(ITestOutputHelper output)
     {
         _output = output;
     }
@@ -90,9 +84,9 @@ public class _12_MultipleAgents
             instructions: "Eres un traductor profesional. Traduce el texto proporcionado al inglés. Solo responde con la traducción, sin agregar notas ni explicaciones.",
             name: "Traductor");
 
-        // Agente 3: Resumidor — crea un resumen de una línea
+        // Agente 3: Resumidor — crea un resumen de una línea en español
         AIAgent summarizer = TestConfiguration.CreateAgent(
-            instructions: "You are a summarizer. Create a one-sentence summary of the provided text. Be extremely concise.",
+            instructions: "Eres un resumidor. Crea un resumen de una sola oración del texto proporcionado. Sé extremadamente conciso. Responde en español.",
             name: "Resumidor");
 
         // Pipeline: Redactor → Traductor → Resumidor
@@ -142,21 +136,21 @@ public class _12_MultipleAgents
 
         string inputMessage = "Una empresa de tecnología planea reemplazar el 50% de sus procesos manuales con inteligencia artificial";
 
-        var responses = new List<(string AgentName, string Response)>();
-
-        // Ejecutar cada agente de forma independiente con el mismo input
-        foreach (var (name, instructions) in agents)
+        // 🚀 Ejecución en paralelo con Task.WhenAll (equivalente a asyncio.gather en Python)
+        var tasks = agents.Select(async item =>
         {
             AIAgent agent = TestConfiguration.CreateAgent(
-                instructions: instructions,
-                name: name);
+                instructions: item.Instructions,
+                name: item.Name);
 
             AgentSession session = await agent.CreateSessionAsync();
             AgentResponse response = await agent.RunAsync(inputMessage, session);
 
             Assert.NotNull(response.Text);
-            responses.Add((name, response.Text!));
-        }
+            return (AgentName: item.Name, Response: response.Text!);
+        });
+
+        var responses = (await Task.WhenAll(tasks)).ToList();
 
         // Mostrar todas las perspectivas
         _output.WriteLine($"📨 Mensaje: \"{inputMessage}\"\n");

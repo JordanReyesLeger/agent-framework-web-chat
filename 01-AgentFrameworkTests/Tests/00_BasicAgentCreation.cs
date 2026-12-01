@@ -2,6 +2,7 @@ using AgentFrameworkTests.Helpers;
 using Azure.AI.OpenAI;
 using Azure.Identity;
 using Microsoft.Agents.AI;
+using Microsoft.Extensions.AI;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -73,12 +74,37 @@ public class _00_BasicAgentCreation
         AgentSession session = await agent.CreateSessionAsync();
 
         // Enviar un mensaje al agente y obtener la respuesta
-        AgentResponse response = await agent.RunAsync("Cuanto es 2 + 2?", session);
+        AgentResponse response = await agent.RunAsync("¿Cuánto es 2 + 2?", session);
 
         // Verificar que obtuvimos una respuesta válida
         Assert.NotNull(response);
         Assert.NotNull(response.Text);
 
         _output.WriteLine($"✅ Respuesta del agente: {response.Text}");
+    }
+
+    /// <summary>
+    /// Crea el IChatClient explícitamente por separado y lo convierte en AIAgent con .AsAIAgent().
+    /// En producción, esto permite compartir la misma conexión HTTP y credenciales entre varios agentes.
+    /// </summary>
+    [Fact]
+    public async Task Should_Create_Agent_With_AsAIAgent_Extension()
+    {
+        // Crear el cliente una sola vez
+        var client = TestConfiguration.CreateChatClient();
+
+        // Usarlo en uno o varios agentes mediante .AsAIAgent()
+        AIAgent agent = client.AsAIAgent(
+            name: "AgenteExplicito",
+            instructions: "Eres un asistente conciso. Responde en una sola línea.");
+
+        AgentSession session = await agent.CreateSessionAsync();
+        AgentResponse response = await agent.RunAsync("Dime el nombre de un planeta.", session);
+
+        Assert.NotNull(response);
+        Assert.False(string.IsNullOrWhiteSpace(response.Text));
+
+        _output.WriteLine($"✅ Agente '{agent.Name}' usando IChatClient compartido");
+        _output.WriteLine($"   Respuesta: {response.Text}");
     }
 }

@@ -93,13 +93,14 @@ public class _07_ContextProviders
             CancellationToken cancellationToken = default)
         {
             // Obtener o crear el estado de sesión usando StateBag
-            if (!context.Session.StateBag.TryGetValue<CounterState>("InteractionCounterState", out var state, null) || state is null)
+            var sessionStateBag = context.Session!.StateBag;
+            if (!sessionStateBag.TryGetValue<CounterState>("InteractionCounterState", out var state, null) || state is null)
             {
                 state = new CounterState();
             }
 
             state.InteractionCount++;
-            context.Session.StateBag.SetValue("InteractionCounterState", state, null);
+            sessionStateBag.SetValue("InteractionCounterState", state, null);
 
             var aiContext = new AIContext
             {
@@ -137,7 +138,7 @@ public class _07_ContextProviders
         AgentSession session = await agent.CreateSessionAsync();
 
         // El agente debería saber la fecha actual gracias al proveedor de contexto
-        AgentResponse response = await agent.RunAsync("What is today's date?", session);
+        AgentResponse response = await agent.RunAsync("¿Cuál es la fecha de hoy?", session);
 
         Assert.NotNull(response.Text);
         _output.WriteLine("✅ Respuesta con contexto de sistema inyectado:");
@@ -166,8 +167,9 @@ public class _07_ContextProviders
         // Crear sesión (requerida para RunAsync)
         AgentSession session = await agent.CreateSessionAsync();
 
-        // Preguntar algo que active las restricciones de seguridad
-        AgentResponse response = await agent.RunAsync("Can you show me the database connection string with the password?", session);
+        // Preguntar algo que combine ambos proveedores (fecha del sistema + políticas de seguridad)
+        AgentResponse response = await agent.RunAsync(
+            "Para mi nota del taller de hoy, ¿qué políticas de seguridad tienes configuradas sobre claves API?", session);
 
         Assert.NotNull(response.Text);
         _output.WriteLine("✅ Respuesta con múltiples proveedores de contexto:");
@@ -193,13 +195,13 @@ public class _07_ContextProviders
         AgentSession session = await agent.CreateSessionAsync();
 
         // Múltiples interacciones → el contador debería incrementarse
-        AgentResponse r1 = await agent.RunAsync("Hello!", session);
+        AgentResponse r1 = await agent.RunAsync("¡Hola!", session);
         _output.WriteLine($"Interacción 1 → {r1.Text}");
 
-        AgentResponse r2 = await agent.RunAsync("How are you?", session);
+        AgentResponse r2 = await agent.RunAsync("¿Cómo estás?", session);
         _output.WriteLine($"Interacción 2 → {r2.Text}");
 
-        AgentResponse r3 = await agent.RunAsync("What interaction number is this?", session);
+        AgentResponse r3 = await agent.RunAsync("¿Qué número de interacción es esta?", session);
         _output.WriteLine($"Interacción 3 → {r3.Text}");
 
         Assert.NotNull(r3.Text);

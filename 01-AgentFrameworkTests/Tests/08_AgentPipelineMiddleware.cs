@@ -41,18 +41,18 @@ public class _08_AgentPipelineMiddleware
             .Use(async (messages, session, options, next, ct) =>
             {
                 // ANTES de la ejecución del agente
-                middlewareLogs.Add($"[BEFORE] Request received at {DateTime.UtcNow:HH:mm:ss}");
+                middlewareLogs.Add($"[BEFORE] Request recibido a las {DateTime.UtcNow:HH:mm:ss}");
 
                 // Continuar con la cadena de ejecución (llama al siguiente middleware o al agente)
                 await next(messages, session, options, ct);
 
                 // DESPUÉS de la ejecución del agente
-                middlewareLogs.Add($"[AFTER] Response generated at {DateTime.UtcNow:HH:mm:ss}");
+                middlewareLogs.Add($"[AFTER] Respuesta generada a las {DateTime.UtcNow:HH:mm:ss}");
             })
             .Build();
 
         AgentSession agentSession = await agent.CreateSessionAsync();
-        AgentResponse response = await agent.RunAsync("What is the meaning of life?", agentSession);
+        AgentResponse response = await agent.RunAsync("¿Cuál es el sentido de la vida?", agentSession);
 
         // Verificar que el middleware se ejecutó en el orden correcto
         Assert.Equal(2, middlewareLogs.Count);
@@ -106,7 +106,7 @@ public class _08_AgentPipelineMiddleware
             .Build();
 
         AgentSession agentSession = await agent.CreateSessionAsync();
-        AgentResponse response = await agent.RunAsync("Hello!", agentSession);
+        AgentResponse response = await agent.RunAsync("¡Hola!", agentSession);
 
         // Verificar el patrón de cebolla: 1→2→3→agente→3→2→1
         Assert.Equal(6, executionOrder.Count);
@@ -141,14 +141,14 @@ public class _08_AgentPipelineMiddleware
 
                 _output.WriteLine($"🔍 Middleware capturó: '{capturedQuestion}'");
 
-                await next(messages, session, options, ct);
+                await next(messages!, session, options, ct);
 
                 _output.WriteLine($"🔍 Middleware: Respuesta completada exitosamente");
             })
             .Build();
 
         AgentSession agentSession = await agent.CreateSessionAsync();
-        AgentResponse response = await agent.RunAsync("What is C#?", agentSession);
+        AgentResponse response = await agent.RunAsync("¿Qué es C#?", agentSession);
 
         Assert.True(middlewareExecuted, "El middleware no se ejecutó");
         Assert.NotNull(capturedQuestion);

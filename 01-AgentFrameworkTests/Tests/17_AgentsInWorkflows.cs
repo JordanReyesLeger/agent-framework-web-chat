@@ -9,28 +9,16 @@ using Xunit.Abstractions;
 namespace AgentFrameworkTests.Tests;
 
 /// <summary>
-/// Módulo 13: Agentes en Workflows (AgentWorkflowBuilder).
-/// Demuestra cómo usar AgentWorkflowBuilder para orquestar agentes AI
-/// dentro de workflows. A diferencia del Módulo 12 (coordinación manual con RunAsync),
+/// Módulo 17: Agentes en Workflows (AgentWorkflowBuilder y WorkflowBuilder).
+/// Demuestra cómo usar AgentWorkflowBuilder y WorkflowBuilder para orquestar agentes AI
+/// dentro de workflows. A diferencia del Módulo 16 (coordinación manual con RunAsync),
 /// aquí los agentes se conectan como ejecutores del workflow framework.
-///
-/// Patrones clave:
-/// - AgentWorkflowBuilder.BuildSequential: pipeline de agentes en secuencia
-/// - AgentWorkflowBuilder.BuildConcurrent: agentes en paralelo (fan-out)
-/// - AgentWorkflowBuilder.CreateGroupChatBuilderWith: group chat round-robin
-/// - TurnToken(emitEvents: true): trigger para activar los agentes y emitir eventos
-/// - AgentResponseUpdateEvent: eventos de streaming parcial de texto
-/// - WorkflowOutputEvent: salida final del workflow con los mensajes completos
-///
-/// A diferencia de los Módulos 09-11 (ejecutores custom con Executor&lt;TIn, TOut&gt;),
-/// aquí los agentes AI son los ejecutores — el framework los envuelve automáticamente.
-/// La entrada al workflow es List&lt;ChatMessage&gt; (no string como en ejecutores raw).
 /// </summary>
-public class _13_AgentsInWorkflows
+public class _17_AgentsInWorkflows
 {
     private readonly ITestOutputHelper _output;
 
-    public _13_AgentsInWorkflows(ITestOutputHelper output)
+    public _17_AgentsInWorkflows(ITestOutputHelper output)
     {
         _output = output;
     }
